@@ -6,6 +6,7 @@ import random
 import os.path
 from dotenv import load_dotenv
 import argparse
+
 parser = argparse.ArgumentParser()
 parser.add_argument("--number", help="ex: the number present a voice actress like 217 57 557 201")
 args = parser.parse_args()
@@ -17,6 +18,21 @@ intents.guilds = True  # Enable guild-related intents to access servers and chan
 bot = commands.Bot(command_prefix='!', intents=intents)
 
 
+def get_random_file_path(folder_path):
+    # Get list of all files in the folder
+    files = [f for f in os.listdir(folder_path) if os.path.isfile(os.path.join(folder_path, f))]
+
+    # Return None if folder is empty
+    if not files:
+        return None
+
+    # Select random file
+    random_file = random.choice(files)
+
+    # Return full path
+    return os.path.join(folder_path, random_file)
+
+
 # Event: Bot is ready
 @bot.event
 async def on_ready():
@@ -25,9 +41,22 @@ async def on_ready():
     try:
         server_id = int(os.getenv("server_id"))
         channel_id = int(os.getenv("channel_id"))
-        # Replace with your server ID and channel ID (integers)
-        #server_id = server_id  # e.g., 123456789012345678
-        #channel_id = channel_id  # e.g., 987654321098765432
+        numbers = str(os.getenv("number_lists"))
+        names = str(os.getenv("name_lists"))
+        msgs = str(os.getenv("msgs"))
+        number_list = numbers.split(",")
+        name_list = names.split(",")
+        msgs_list = msgs.split(",")
+        now_name = ""
+        now_msg = ""
+
+        for index in range(len(number_list)):
+            if bot_role == number_list[index]:
+                now_name = name_list[index]
+                now_msg = msgs_list[index]
+                break;
+        if now_name == "":
+            sys.exit(1)
 
         # Get the server (guild) by ID
         guild = bot.get_guild(server_id)
@@ -44,25 +73,20 @@ async def on_ready():
             sys.exit(1)
 
         # Path to the image file (replace with your image path)
-        image_path_root = os.getenv("image_path_root")
-        msg = ""
-        if bot_role == "57":
-            msg = "偷偷想こな"
-            image_path = os.path.join(image_path_root, "kona", str(random.randint(1,25)) )
-        elif bot_role == "201":
-            msg = "偷偷想ちゅけ"
-            image_path = os.path.join(image_path_root, "chuke", str(random.randint(1,1)) )
-        if os.path.isfile(image_path + ".png"):
-            image_path = image_path + ".png"
-        else:
-            image_path = image_path + ".jpg"
+        root = os.getenv("image_path_root")
+        image_path_root = os.path.join(root, now_name)
+        image_path = get_random_file_path(image_path_root)
+        #if os.path.isfile(image_path + ".png"):
+        #    image_path = image_path + ".png"
+        #else:
+        #    image_path = image_path + ".jpg"
 
         try:
             # Create a File object for the image
             file = discord.File(image_path, filename='image.png')
 
             # Send the message with the image
-            await channel.send(content=msg, file=file)
+            await channel.send(content=now_msg, file=file)
             print(f'Message with image sent successfully to {channel.name} in {guild.name}!')
         except FileNotFoundError:
             print(f'Error: Image file "{image_path}" not found.')
